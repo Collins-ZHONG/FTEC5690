@@ -753,3 +753,10 @@ G6,grid,A-3 cells with principal shortfall,0.0,42.0,pass,,,A-3 is whole across t
 G6,grid,A-4 shortfall is non-decreasing in loss,0.0,0.0,pass,,,
 G6,grid,A-4 cells with principal shortfall,1.0,42.0,pass,,,"A-4 takes $1,513,336 at loss 15.92%/yr, CPR 0%; cleared_by = still open when the schedule runs out"
 G6,grid,loss rate at which A-3 first takes a loss,,1.0,pass,,,Base loss rate 0.663%/yr; a finite value means the notes are not risk-free
+G7,monitor,monitor's full-sample rate equals the calibrated assumption,0.0,1e-12,pass,0.006632812677151474,0.006632812677151474,same formula as stress_test.realised_loss_rate
+G7,monitor,every verdict uses a registered band,0.0,0.0,pass,,,
+G7,monitor,both conventions reported per assumption,2.0,2.0,pass,,,"net loss rate: 2 conventions, voluntary prepayment (CPR): 2 conventions"
+G7,net loss rate,drift band (loss_rate_current_balance),0.8334831746465565,0.5,pass,,,in force 0.663% vs trailing 1.216% -> red; assumption no longer describes the pool; re-calibrate and re-run scenarios
+G7,voluntary prepayment (CPR),drift band (cpr_positive_only),-0.4497155050174414,0.5,pass,,,in force 10.000% vs trailing 5.503% -> amber; re-estimate before the next report
+G7,net loss rate (other convention),drift band (loss_rate_initial_balance),-0.4083338419048391,0.5,pass,,,in force 0.663% vs trailing 0.392% -> amber; re-estimate before the next report
+G7,voluntary prepayment (CPR) (other convention),drift band (cpr_net),-1.6786339514897044,0.5,pass,,,in force 10.000% vs trailing -6.786% -> red; assumption no longer describes the pool; re-calibrate and re-run scenarios

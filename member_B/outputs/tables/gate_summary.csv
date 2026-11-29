@@ -5,3 +5,4 @@ G3,32,0,0,True,history replay rebuilds the disclosed Note Value path
 G4,551,0,0,True,waterfall replays the disclosed class-by-class cash flows
 G5,15,0,0,True,WAL and IRR reproduce the realised figures from disclosed flows
 G6,34,0,0,True,
+G7,7,0,0,True,

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420">
+<rect width="900" height="420" fill="#ffffff"/>
+<text x="78" y="26" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#1a1a1a">Assumption drift: realised net-loss rate under two denominators</text>
+<line x1="78" y1="358.0" x2="690" y2="358.0" stroke="#e6e6e6"/>
+<text x="68" y="362.0" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#555">-0.1%</text>
+<line x1="78" y1="295.6" x2="690" y2="295.6" stroke="#e6e6e6"/>
+<text x="68" y="299.6" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#555">0.2%</text>
+<line x1="78" y1="233.2" x2="690" y2="233.2" stroke="#e6e6e6"/>
+<text x="68" y="237.2" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#555">0.5%</text>
+<line x1="78" y1="170.8" x2="690" y2="170.8" stroke="#e6e6e6"/>
+<text x="68" y="174.8" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#555">0.7%</text>
+<line x1="78" y1="108.4" x2="690" y2="108.4" stroke="#e6e6e6"/>
+<text x="68" y="112.4" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#555">1.0%</text>
+<line x1="78" y1="46.0" x2="690" y2="46.0" stroke="#e6e6e6"/>
+<text x="68" y="50.0" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#555">1.3%</text>
+<text x="78.0" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2024-07</text>
+<text x="121.7" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2024-09</text>
+<text x="165.4" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2024-11</text>
+<text x="209.1" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2025-01</text>
+<text x="252.9" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2025-03</text>
+<text x="296.6" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2025-05</text>
+<text x="340.3" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2025-07</text>
+<text x="384.0" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2025-09</text>
+<text x="427.7" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2025-11</text>
+<text x="471.4" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2026-01</text>
+<text x="515.1" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2026-03</text>
+<text x="558.9" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2026-05</text>
+<text x="602.6" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2026-07</text>
+<text x="646.3" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2026-09</text>
+<text x="690.0" y="378" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#555">2026-11</text>
+<text x="384.0" y="406" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#333">period</text>
+<text x="18" y="202.0" transform="rotate(-90 18 202.0)" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#333">annualised net loss rate</text>
+<path d="M78.0,336.5 L99.9,330.9 L121.7,322.4 L143.6,311.7 L165.4,284.3 L187.3,287.1 L209.1,261.5 L231.0,240.6 L252.9,213.3 L274.7,206.6 L296.6,214.2 L318.4,201.1 L340.3,204.1 L362.1,196.7 L384.0,216.8 L405.9,193.4 L427.7,193.0 L449.6,223.6 L471.4,224.1 L493.3,237.9 L515.1,206.3 L537.0,215.8 L558.9,205.7 L580.7,112.0 L602.6,127.4 L624.4,77.7 L646.3,73.1 L668.1,82.0 L690.0,67.5" fill="none" stroke="#1f4e79" stroke-width="2.1"/>
+<path d="M78.0,336.5 L99.9,331.1 L121.7,323.5 L143.6,314.2 L165.4,290.9 L187.3,293.7 L209.1,273.5 L231.0,257.9 L252.9,239.1 L274.7,236.3 L296.6,246.6 L318.4,239.6 L340.3,246.2 L362.1,245.9 L384.0,262.4 L405.9,252.1 L427.7,254.7 L449.6,272.2 L471.4,275.4 L493.3,285.6 L515.1,273.9 L537.0,283.3 L558.9,282.2 L580.7,247.5 L602.6,255.6 L624.4,241.3 L646.3,245.0 L668.1,250.9 L690.0,249.7" fill="none" stroke="#c00000" stroke-width="2.1"/>
+<path d="M78.0,189.8 L99.9,189.8 L121.7,189.8 L143.6,189.8 L165.4,189.8 L187.3,189.8 L209.1,189.8 L231.0,189.8 L252.9,189.8 L274.7,189.8 L296.6,189.8 L318.4,189.8 L340.3,189.8 L362.1,189.8 L384.0,189.8 L405.9,189.8 L427.7,189.8 L449.6,189.8 L471.4,189.8 L493.3,189.8 L515.1,189.8 L537.0,189.8 L558.9,189.8 L580.7,189.8 L602.6,189.8 L624.4,189.8 L646.3,189.8 L668.1,189.8 L690.0,189.8" fill="none" stroke="#2e7d32" stroke-width="2.1"/>
+<rect x="712" y="52" width="12" height="12" fill="#1f4e79"/>
+<text x="730" y="63" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#333">trailing 6m, % of current balance</text>
+<rect x="712" y="74" width="12" height="12" fill="#c00000"/>
+<text x="730" y="85" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#333">trailing 6m, % of initial balance</text>
+<rect x="712" y="96" width="12" height="12" fill="#2e7d32"/>
+<text x="730" y="107" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#333">assumption in force (0.66%)</text>
+</svg>

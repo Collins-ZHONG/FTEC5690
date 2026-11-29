@@ -1,0 +1,5 @@
+﻿assumption,convention,value_in_force,trailing_observed,window_months,relative_deviation,band,action,source
+net loss rate,loss_rate_current_balance,0.006632812677151474,0.01216115044413961,6,0.8334831746465565,red,assumption no longer describes the pool; re-calibrate and re-run scenarios,stress_test.realised_loss_rate (12 x mean of monthly net_loss/opening balance)
+voluntary prepayment (CPR),cpr_positive_only,0.1,0.05502844949825586,6,-0.4497155050174414,amber,re-estimate before the next report,"B-01: integer scenario assumption, set against the positive-month convention"
+net loss rate (other convention),loss_rate_initial_balance,0.006632812677151474,0.003924410794055091,6,-0.4083338419048391,amber,re-estimate before the next report,reported for comparison; not the assumption in force
+voluntary prepayment (CPR) (other convention),cpr_net,0.1,-0.06786339514897045,6,-1.6786339514897044,red,assumption no longer describes the pool; re-calibrate and re-run scenarios,reported for comparison; not the assumption in force

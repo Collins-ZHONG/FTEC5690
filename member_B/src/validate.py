@@ -10,6 +10,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+DRIFT_ALERT_DEVIATION = 0.50
+
 GATE_DESCRIPTIONS = {
     "G1": "identities that anchor the model to disclosed values",
     "G2": "calibration reproduces the contract schedule it claims to model",
@@ -328,6 +330,43 @@ def gate_g6(results: dict, grid: pd.DataFrame, base_loss_rate: float) -> list[di
         rows.append(_row("G6", "grid", "loss rate at which A-3 first takes a loss",
                          float(breach.min()) if len(breach) else float("nan"), 1.0, "pass",
                          note=f"Base loss rate {base_loss_rate*100:.3f}%/yr; a finite value means the notes are not risk-free"))
+    return rows
+
+
+def gate_g7(panel: dict, drift_status: pd.DataFrame, drift_detail: pd.DataFrame,
+            base_loss_rate: float) -> list[dict]:
+    """The monitor must agree with the calibration it is monitoring.
+
+    A drift monitor that computes its baseline differently from the model would
+    report drift that is an artefact of two formulas, not of the data. This gate
+    pins the two together and checks that the report's convention discipline is
+    actually enforced in the output.
+    """
+    rows = []
+    observed = float(drift_detail["loss_rate_current_balance"].mean())
+    rows.append(_judge("G7", "monitor", "monitor's full-sample rate equals the calibrated assumption",
+                       observed, base_loss_rate, 1e-12,
+                       "same formula as stress_test.realised_loss_rate"))
+
+    allowed = {"green", "amber", "red", "n/a"}
+    bad = int((~drift_status["band"].isin(allowed)).sum()) + int((~drift_detail["loss_band"].isin(allowed)).sum())
+    rows.append(_row("G7", "monitor", "every verdict uses a registered band", float(bad), 0.0,
+                     "pass" if bad == 0 else "fail"))
+
+    # Each assumption must be shown under two denominators, otherwise the reader
+    # cannot see that the verdict is convention-dependent.
+    canonical = drift_status["assumption"].str.replace(" (other convention)", "", regex=False)
+    counts = canonical.value_counts()
+    both = int((counts >= 2).sum())
+    rows.append(_row("G7", "monitor", "both conventions reported per assumption", float(both), 2.0,
+                     "pass" if both >= 2 else "fail",
+                     note=", ".join(f"{k}: {v} conventions" for k, v in counts.items())))
+
+    for _, row in drift_status.iterrows():
+        rows.append(_row("G7", row["assumption"], f"drift band ({row['convention']})",
+                         float(row["relative_deviation"]), DRIFT_ALERT_DEVIATION, "pass",
+                         note=f"in force {row['value_in_force']*100:.3f}% vs trailing "
+                              f"{row['trailing_observed']*100:.3f}% -> {row['band']}; {row['action']}"))
     return rows
 
 

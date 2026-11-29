@@ -266,20 +266,31 @@ def legal_final_check(tranche_flows: pd.DataFrame, tranches: list[wf.Tranche]) -
         final_period = str(t.legal_final)[:7]
         if sub.empty:
             rows.append(dict(tranche=t.name, legal_final=t.legal_final,
-                             outstanding_at_final=t.original_balance, principal_due=t.original_balance,
+                             legal_final_month=final_period,
+                             outstanding_at_legal_final=t.original_balance,
+                             outstanding_end_of_series=t.original_balance,
+                             principal_due=t.original_balance,
                              principal_paid=0.0, shortfall=t.original_balance, cleared=False,
                              cleared_by=None))
             continue
         by_final = sub[sub["period"] <= final_period]
         paid_by_final = float(by_final["principal_paid"].sum())
-        outstanding = float(sub["closing_balance"].iloc[-1])
+        # Outstanding *as of the legal-final month*, which is what a maturity claim
+        # is measured against. The end-of-series balance is reported separately so
+        # the two are never confused (role A's review flagged the earlier version).
+        outstanding_at_final = float(by_final["closing_balance"].iloc[-1]) if len(by_final) else float(
+            sub["closing_balance"].iloc[0]
+        )
+        outstanding_at_end = float(sub["closing_balance"].iloc[-1])
         cleared = sub.loc[sub["closing_balance"] <= 0.005, "period"]
         cleared_by = str(cleared.iloc[0]) if len(cleared) else None
         rows.append(
             dict(
                 tranche=t.name,
                 legal_final=t.legal_final,
-                outstanding_at_final=outstanding,
+                legal_final_month=final_period,
+                outstanding_at_legal_final=outstanding_at_final,
+                outstanding_end_of_series=outstanding_at_end,
                 principal_due=t.original_balance,
                 principal_paid=paid_by_final,
                 shortfall=t.original_balance - paid_by_final,

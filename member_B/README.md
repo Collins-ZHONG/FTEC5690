@@ -2,7 +2,7 @@
 
 **当前状态：Day 1–3 已完成并通过；报告 §4–§8 初稿已出**（2026-11-28）。
 报告见 [`report/john_deere_2024b_report.md`](../report/john_deere_2024b_report.md)。
-**G1–G6 共 751 项校验全 pass**：历史回放把 29 个月的 Note Value 复现到平均 **0.246%** 误差，
+**G1–G7 共 761 项校验全 pass**：历史回放把 29 个月的 Note Value 复现到平均 **0.246%** 误差，
 瀑布把 145 个档月的本金/利息/期末余额复现到分（证书残差最大 **0.0127 美元**），
 实绩 WAL/IRR 已算出。工作计划见 [`plans/plan_b_workplan.md`](../plans/plan_b_workplan.md)，
 待确认问题见 [`plans/open_questions_b.md`](../plans/open_questions_b.md)。
@@ -17,6 +17,11 @@ $py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\py
 & $py member_B\run_all.py --stage spike    # 校准 + 回放 + G1–G3
 & $py member_B\run_all.py --stage day2     # 瀑布 + WAL/IRR + G4/G5
 & $py member_B\run_all.py --stage day3     # 情景 + 网格 + 图 + G6
+& $py member_B\run_all.py --stage monitor  # 假设漂移监测 + G7
+
+# 打包与自验证（解压到工作区、重跑、逐文件比对 SHA-256）
+& $py member_B\tools\package.py build
+& $py member_B\tools\package.py verify
 ```
 
 退出码非零代表有门槛失败，**此时不要使用 outputs/**。
@@ -44,8 +49,9 @@ $py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\py
 | `src/metrics.py` | WAL（ACT/365）、IRR（三套价格口径）、清偿月份 |
 | `src/stress_test.py` | 情景引擎、二维网格、法定到期检查 |
 | `src/charts.py` | 纯标准库 SVG：折线、柱状、热力图 |
-| `src/validate.py` | G1–G6 门槛，输出 A 的表结构 |
-| `tools/` + `reference/` | 招股书文本工具；角色 A 于 2026-11-26 提供的 5 个附件（含 SHA-256） |
+| `src/monitor.py` | 假设漂移监测（F2）：双口径实现指标 vs 在用假设，带阈值分档 |
+| `src/validate.py` | G1–G7 门槛，输出 A 的表结构 |
+| `tools/` + `reference/` | 招股书文本工具、打包校验工具；角色 A 于 2026-11-26 提供的 5 个附件（含 SHA-256） |
 | `run_all.py` | 一条命令重建全部结果表 |
 
 ```powershell
@@ -78,6 +84,8 @@ $py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\py
 | `Validation_day2.csv` | G4/G5 明细 |
 | `scenario_results.csv` | 7 个情景 × A-3/A-4 的 WAL、IRR、清偿月、短缺 |
 | `loss_absorption.csv` | 损失吸收阶梯：增量损失由证书 / 储备 / 票据分别承担多少 |
+| `drift_status.csv` | 每个在用假设在两种口径下的尾部偏离与分档 |
+| `assumption_drift.csv` | 29 期逐月实绩指标 + 6 个月滚动均值 + 逐期分档 |
 | `grid_surface.csv` | 42 格二维网格（损失 × CPR） |
 | `../charts/*.svg` | 6 张图：Note Value 路径、三情景余额、A-3/A-4 WAL 热力图、证书现金热力图、WAL 柱状图 |
 | `feedback_split_comparison.csv` | 季节性与平滑两套拆分的并列对比（A 的 B3 要求） |

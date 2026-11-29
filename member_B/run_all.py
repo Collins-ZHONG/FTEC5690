@@ -30,6 +30,7 @@ sys.path.insert(0, str(SRC))
 import data_cleaning as dc  # noqa: E402
 import charts as ch  # noqa: E402
 import metrics as mt  # noqa: E402
+import monitor as mo  # noqa: E402
 import pool_model as pm  # noqa: E402
 import stress_test as st  # noqa: E402
 import validate as vd  # noqa: E402
@@ -334,7 +335,7 @@ def stage_day3(panel: dict) -> tuple[list[dict], list[Path], dict]:
                     call_enabled=result["assumptions"].call_enabled,
                     clean_up_call=result["call_date"] or "",
                     tranche=t,
-                    legal_final=t,
+                    legal_final=legal.loc[t, "legal_final"],
                     wal_years=float(returns.loc[t, "wal_years"]),
                     irr_par=float(returns.loc[t, "irr"]),
                     irr_issue=float(returns_issue.loc[t, "irr"]),
@@ -482,6 +483,49 @@ def stage_day3(panel: dict) -> tuple[list[dict], list[Path], dict]:
     return rows, written, dict(results=results, grid=grid, scenarios=scenario_frame)
 
 
+def stage_monitor(panel: dict) -> tuple[list[dict], list[Path], dict]:
+    """F2: assumption-drift monitor. Nothing new is modelled; existing data is re-read."""
+    base_loss = st.realised_loss_rate(panel)
+    base_cpr = 0.10
+    drift_status = mo.status(panel, base_loss, base_cpr)
+    drift_detail = mo.detail(panel, base_loss, base_cpr)
+
+    print(f"[monitor] assumptions in force: loss {base_loss*100:.3f}%/yr, CPR {base_cpr*100:.1f}%")
+    for _, row in drift_status.iterrows():
+        print(f"[monitor]   {row['assumption']:38s} {row['convention']:28s}"
+              f" trailing {row['trailing_observed']*100:7.3f}%"
+              f"  dev {row['relative_deviation']*100:+7.1f}%  {row['band'].upper()}")
+
+    written = [
+        _write(drift_status, "drift_status.csv"),
+        _write(drift_detail, "assumption_drift.csv"),
+    ]
+    # Chart: same losses, two denominators - the visual point of the monitor.
+    try:
+        chart_frame = drift_detail.assign(assumption_loss=base_loss).copy()
+        charts_written = [
+            ch.save(
+                ch.line_chart(
+                    chart_frame, "period",
+                    {"loss_rate_current_balance_trailing6": "trailing 6m, % of current balance",
+                     "loss_rate_initial_balance_trailing6": "trailing 6m, % of initial balance",
+                     "assumption_loss": f"assumption in force ({base_loss*100:.2f}%)"},
+                    title="Assumption drift: realised net-loss rate under two denominators",
+                    ylabel="annualised net loss rate",
+                    percent=True,
+                ),
+                CHARTS / "07_assumption_drift.svg",
+            )
+        ]
+        written += charts_written
+        print(f"[monitor] wrote {len(charts_written)} SVG chart")
+    except Exception as exc:
+        print(f"[monitor] CHART FAILURE: {exc!r}")
+
+    rows = vd.gate_g7(panel, drift_status, drift_detail, base_loss)
+    return rows, written, dict(status=drift_status, detail=drift_detail)
+
+
 def print_summary(summary: pd.DataFrame, replay: pd.DataFrame) -> bool:
     print()
     print("gate  pass fail missing  ok  description")
@@ -512,7 +556,7 @@ def print_summary(summary: pd.DataFrame, replay: pd.DataFrame) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=["data", "spike", "feedback", "day2", "day3", "all"], default="all")
+    parser.add_argument("--stage", choices=["data", "spike", "feedback", "day2", "day3", "monitor", "all"], default="all")
     args = parser.parse_args(argv)
 
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -527,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
         written += spike_written
         all_rows += rows
         ok = print_summary(bundle["summary"], bundle["replay"]) and ok
-    if args.stage in ("day2", "day3", "all"):
+    if args.stage in ("day2", "day3", "monitor", "all"):
         rows2, day2_written, _ = stage_day2(panel)
         written += day2_written
         all_rows += rows2
@@ -535,6 +579,10 @@ def main(argv: list[str] | None = None) -> int:
         rows3, day3_written, _ = stage_day3(panel)
         written += day3_written
         all_rows += rows3
+    if args.stage in ("monitor", "all"):
+        rows4, monitor_written, _ = stage_monitor(panel)
+        written += monitor_written
+        all_rows += rows4
     if all_rows:
         summary = vd.gate_summary(all_rows)
         ok = bool(summary["ok"].all())

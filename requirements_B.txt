@@ -1,0 +1,18 @@
+# Role B runtime requirements.
+#
+# The sandbox has no network, so these are the versions actually present in the
+# bundled interpreter; nothing else is needed and nothing can be installed.
+# Interpreter: C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe
+#   (Python 3.12.14; "python" is not on PATH in this environment)
+
+numpy==2.3.5
+pandas==3.0.1
+
+# Standard library only (no pins needed): argparse, csv, dataclasses, datetime,
+# hashlib, math, pathlib, re, xml.etree, zlib.
+#
+# Deliberately NOT used, and confirmed absent:
+#   matplotlib  charts are hand-written SVG; see member_B/src/charts.py
+#   scipy       one bisection for the yield solve; see pool_model.solve_pool_yield
+#   pypdf       prospectus text is recovered with re + zlib; see tools/pdf_text.py
+#   pytest      gates are assert-style rows written to Validation_B.csv
