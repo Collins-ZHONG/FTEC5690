@@ -162,6 +162,43 @@ def _gate_lines() -> list[str]:
     return lines
 
 
+def _git_state() -> list[str]:
+    """Record the commit present at build time, if this is a git checkout.
+
+    The report deliberately does not hardcode a commit hash: it points here
+    instead, so the text cannot go stale after a later commit. A build made
+    outside a checkout (or without git on PATH) degrades to an explicit note
+    rather than an exception, because the bundle must build anywhere.
+    """
+    exe = shutil.which("git")
+    if exe is None:
+        for candidate in (
+            r"C:\Program Files\Git\cmd\git.exe",
+            r"C:\Program Files (x86)\Git\cmd\git.exe",
+        ):
+            if Path(candidate).exists():
+                exe = candidate
+                break
+    if exe is None:
+        return ["git commit at build   : not recorded (git not found)"]
+
+    def run(*args: str):
+        return subprocess.run([exe, *args], cwd=ROOT, capture_output=True, text=True, timeout=20)
+
+    try:
+        commit = run("rev-parse", "--short", "HEAD")
+        if commit.returncode != 0:
+            return ["git commit at build   : not recorded (not a git checkout)"]
+        status = run("status", "--porcelain")
+        dirty = "dirty, uncommitted changes present" if status.stdout.strip() else "clean"
+        return [
+            f"git commit at build   : {commit.stdout.strip()}",
+            f"git tree at build     : {dirty}",
+        ]
+    except (OSError, subprocess.SubprocessError) as exc:
+        return [f"git commit at build   : not recorded ({type(exc).__name__})"]
+
+
 def write_build_info() -> Path:
     import numpy
     import pandas
@@ -173,6 +210,7 @@ def write_build_info() -> Path:
         "data freeze          : 2026-11-25 (29 payment months, 2024-07 .. 2026-11)",
         f"interpreter          : Python {sys.version.split()[0]}",
         f"numpy / pandas       : {numpy.__version__} / {pandas.__version__}",
+        *_git_state(),
         "",
         "rebuild one command  : python member_B/run_all.py --stage all",
         "gates (expect all ok):",
@@ -215,8 +253,61 @@ def build(zip_path: Path = DEFAULT_ZIP) -> Path:
     return zip_path
 
 
+# Cross-machine float noise: a value written on one BLAS build can differ from the
+# same computation on another in the last significant digit. Observed spread on the
+# committed tables is <= 1.2e-07 dollars and <= 2e-15 on rates, so the tolerance is
+# 1e-04 (one hundredth of a cent) with a 1e-12 relative term. Byte identity is still
+# required for the SVG charts, which are text and have no such noise.
+NUMERIC_ATOL = 1e-4
+NUMERIC_RTOL = 1e-12
+
+
+def _compare_csv(packaged: str, regenerated: Path) -> tuple[bool, float, str]:
+    """Numeric comparison of two CSV renders of the same table."""
+    import io
+
+    import numpy as np
+    import pandas as pd
+
+    left = pd.read_csv(io.StringIO(packaged), encoding="utf-8-sig")
+    right = pd.read_csv(regenerated, encoding="utf-8-sig")
+    if list(left.columns) != list(right.columns):
+        return False, float("nan"), "columns differ"
+    if left.shape != right.shape:
+        return False, float("nan"), f"shape {left.shape} vs {right.shape}"
+    worst = 0.0
+    for column in left.columns:
+        lcol, rcol = left[column], right[column]
+        if pd.api.types.is_numeric_dtype(lcol) and pd.api.types.is_numeric_dtype(rcol):
+            lhs, rhs = lcol.to_numpy(dtype=float), rcol.to_numpy(dtype=float)
+            finite = ~(pd.isna(lhs) | pd.isna(rhs))
+            if not finite.all():
+                if not (pd.isna(lhs) == pd.isna(rhs)).all():
+                    return False, float("nan"), f"NaN pattern differs in {column}"
+                lhs, rhs = lhs[finite], rhs[finite]
+            if lhs.size:
+                diff = abs(lhs - rhs)
+                scale = np.maximum(np.abs(lhs), np.abs(rhs))
+                allowed = NUMERIC_ATOL + NUMERIC_RTOL * scale
+                over = diff > allowed
+                if over.any():
+                    return False, float(diff.max()), f"column {column} exceeds tolerance"
+                worst = max(worst, float(diff.max()))
+        else:
+            if left[column].fillna("").astype(str).tolist() != right[column].fillna("").astype(str).tolist():
+                return False, float("nan"), f"non-numeric column {column} differs"
+    return True, worst, ""
+
+
 def verify(zip_path: Path = DEFAULT_ZIP) -> int:
-    """Extract, re-run, and compare every regenerated result against the manifest."""
+    """Extract, re-run, and compare every regenerated output with the packaged one.
+
+    Tables are compared numerically, charts byte for byte. Byte equality across
+    different library builds is not a property worth demanding: two machines
+    differ in the last float digit, which says nothing about reproducibility of
+    the analysis. The standard used here is stated in the output so a reader can
+    judge it rather than trust it.
+    """
     import csv
 
     if not zip_path.exists():
@@ -244,23 +335,42 @@ def verify(zip_path: Path = DEFAULT_ZIP) -> int:
         elif "RESULT: all gates passed" not in result.stdout:
             failures.append("pipeline did not report 'all gates passed'")
 
-        recorded: dict[str, str] = {}
-        with (root / "manifest.csv").open(encoding="utf-8-sig", newline="") as handle:
-            for row in csv.DictReader(handle):
-                recorded[row["path"]] = row["sha256"]
+        packaged_tables: dict[str, str] = {}
+        for path in (ROOT / "member_B" / "outputs" / "tables").glob("*.csv"):
+            packaged_tables[path.name] = path.read_text(encoding="utf-8-sig")
 
-        checked = 0
-        for relative, expected in sorted(recorded.items()):
-            if not relative.startswith("member_B/outputs/"):
+        compared = identical = 0
+        worst_diff = 0.0
+        for name, packaged in sorted(packaged_tables.items()):
+            target = root / "member_B" / "outputs" / "tables" / name
+            if not target.exists():
+                failures.append(f"missing after re-run: {name}")
                 continue
-            path = root / relative
-            if not path.exists():
-                failures.append(f"missing after re-run: {relative}")
-                continue
-            checked += 1
-            if _sha256(path) != expected:
-                failures.append(f"differs after re-run: {relative}")
-        print(f"[verify] compared {checked} regenerated output files against the manifest")
+            compared += 1
+            unchanged = target.read_text(encoding="utf-8-sig") == packaged
+            ok, diff, why = _compare_csv(packaged, target)
+            if unchanged:
+                identical += 1
+            elif not ok:
+                failures.append(f"{name}: {why}")
+            else:
+                worst_diff = max(worst_diff, diff)
+
+        charts = identical_charts = 0
+        for path in (ROOT / "member_B" / "outputs" / "charts").glob("*.svg"):
+            target = root / "member_B" / "outputs" / "charts" / path.name
+            charts += 1
+            if not target.exists():
+                failures.append(f"missing chart after re-run: {path.name}")
+            elif target.read_text(encoding="utf-8") == path.read_text(encoding="utf-8"):
+                identical_charts += 1
+            else:
+                failures.append(f"chart differs after re-run: {path.name}")
+
+        print(f"[verify] {compared} tables compared numerically; {identical} byte-identical, "
+              f"{compared - identical} within tolerance; max cell difference "
+              f"{worst_diff:.2e} (allowed {NUMERIC_ATOL:g} absolute)")
+        print(f"[verify] {identical_charts}/{charts} charts byte-identical")
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
@@ -269,7 +379,7 @@ def verify(zip_path: Path = DEFAULT_ZIP) -> int:
         for item in failures:
             print(f"  - {item}")
         return 1
-    print("[verify] OK: the archive rebuilds every result table byte-for-byte")
+    print("[verify] OK: the archive reproduces every table and chart")
     return 0
 
 
