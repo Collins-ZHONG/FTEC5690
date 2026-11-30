@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# John Deere Owner Trust 2024-B | FTEC5690
+#
+# Ignores files that are re-generated, machine-specific, or belong to the
+# separate report repository. Each block says why, so a later reader does not
+# have to guess whether an ignore is deliberate or accidental.
+#
+# NOTE: a .gitignore entry stops FUTURE tracking only. Files already tracked or
+# staged keep showing in `git status` until they are removed from the index
+# (see the commands in the review notes).
+# ---------------------------------------------------------------------------
+
+# --- Python bytecode and caches ------------------------------------------- #
+# Committed by accident in an earlier commit; superseded by the .gitignore.
+__pycache__/
+*.py[cod]
+*.pyo
+
+# --- Packaging / verification scratch directories -------------------------- #
+# Created by member_B/tools/package.py verify, removed again after the run.
+.package_verify/
+
+# --- Editor, OS and Office leftovers --------------------------------------- #
+# The zero-byte "新建文本文档.txt" currently staged under report/ is this class.
+新建文本文档*.txt
+Thumbs.db
+desktop.ini
+.DS_Store
+~$*
+
+# --- Report source lives in the separate LaTeX repository ------------------ #
+# The canonical English report is maintained at
+#   https://github.com/kevincai14/FTEC5690-Project-Final-Report
+# (see README). Keeping a second copy of main.tex here drifts out of sync: the
+# staged copy was already one revision behind. The analysis notes in
+# report/*.md stay tracked, and member_B/tools/render_figure07.py is the
+# generator for figure 07.
+#
+# If the team later decides to keep the LaTeX source inside this repository
+# instead, delete the two lines below and add figures/01..06 as well.
+report/main.tex
+report/figures/
+
+# --- Optional: derived artefacts that tools/ can rebuild ------------------- #
+# Uncomment ONLY after running the matching `git rm --cached`, otherwise the
+# files stay tracked while pretending to be ignored.
+#
+# member_B/raw/prospectus_text.txt
+# member_B/raw/prospectus_text_nospace.txt
+#
+# The reproducibility bundle is rebuilt by `member_B/tools/package.py build`.
+# It is a deliverable, so it stays tracked; expect it to change on every build.
+# john_deere_2024b_role_b.zip
