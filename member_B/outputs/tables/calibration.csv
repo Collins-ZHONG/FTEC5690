@@ -11,7 +11,7 @@ scheduled_principal_total,1670001216.4706483,USD,G2
 scheduled_interest_total,203874459.39935178,USD,G2
 pool_yield_flat_accrual,0.05523813394290755,decimal/year,regression reference: the pre-seasonality solve
 scheduled_principal_min,1.3474322730643602e-06,USD,must be non-negative for the split to be admissible
-replay_mean_abs_error_pct,0.24641592472216534,percent,G3
+replay_mean_abs_error_pct,0.24641592472216453,percent,G3
 replay_max_abs_error_pct,0.659379373521285,percent,G3
 replay_terminal_error_pct,0.003962334748819352,percent,G3
 seasonal_weight_month_01,1.2450126267522783,"weight, mean 1",month-of-year collection intensity recovered from the schedule

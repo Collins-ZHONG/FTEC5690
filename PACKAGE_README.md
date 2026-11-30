@@ -7,16 +7,17 @@
 1. `report/john_deere_2024b_report.md` —— 报告 §4–§8（§1–§3 由角色 A 负责，未包含）。
 2. `member_B/outputs/tables/` —— 结果表；`Validation_B.csv` 是 761 条门槛明细。
 3. `member_B/outputs/charts/` —— 7 张 SVG 图。
-4. `manifest.csv` —— 每个文件的 SHA-256（不含自身与本文件）。
+4. `manifest.csv` —— 包内文件的 SHA-256（不含清单自身）。
 
 ## 怎么复现
 
 ```bash
+python -m pip install -r requirements_B.txt
 python member_B/run_all.py --stage all
 ```
 
 需要 `numpy` 与 `pandas`（版本见 `requirements_B.txt`）；其余全部为标准库。
-环境无网络，`matplotlib` / `scipy` / `pypdf` 均不可用且未使用。
+课程提交 ZIP 还需加入最终英文报告 PDF、A 侧原始来源文件及签名分工声明。
 
 运行结束应打印 `RESULT: all gates passed` 并以 0 退出；任一门槛失败则以非零退出。
 
@@ -42,7 +43,7 @@ john_deere_2024b_role_b/
 
 ## 边界声明
 
-- 本项目是**汇总池模型**，不使用也不声称使用贷款级数据（SEC 该发行人无 ABS-EE）。
+- 本项目是**汇总池模型**，不使用也不声称使用贷款级数据（项目未取得交易级逐笔台账）。
 - 已验证的恒等式见 `member_B/outputs/tables/Validation_B.csv`；现金与池余额**不可逐月闭合**，
   模型只保证结构恒等式，详见报告 §4.4。
 - 报告 §5.2 说明了 Base 损失率常数的适用窗口与漂移监测结果。

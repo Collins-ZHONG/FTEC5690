@@ -1,9 +1,6 @@
 # Role B runtime requirements.
 #
-# The sandbox has no network, so these are the versions actually present in the
-# bundled interpreter; nothing else is needed and nothing can be installed.
-# Interpreter: C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe
-#   (Python 3.12.14; "python" is not on PATH in this environment)
+# Verified with Python 3.12. Install in your project environment.
 
 numpy==2.3.5
 pandas==3.0.1

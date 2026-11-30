@@ -1,6 +1,6 @@
 # 角色 B · John Deere Owner Trust 2024-B 汇总池模型
 
-**当前状态：Day 1–3 已完成并通过；报告 §4–§8 初稿已出**（2026-11-28）。
+**当前版本覆盖 Day 1–3 模型、G7 假设漂移监测及复现包**（2026-11-30）。
 报告见 [`report/john_deere_2024b_report.md`](../report/john_deere_2024b_report.md)。
 **G1–G7 共 761 项校验全 pass**：历史回放把 29 个月的 Note Value 复现到平均 **0.246%** 误差，
 瀑布把 145 个档月的本金/利息/期末余额复现到分（证书残差最大 **0.0127 美元**），
@@ -9,34 +9,21 @@
 
 ## 运行
 
-```powershell
-$py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+从分析仓库根目录执行。已验证环境为 Python 3.12、NumPy 2.3.5 与 pandas 3.0.1。
 
-& $py member_B\run_all.py --stage all      # data + spike + feedback + day2 + day3，全部门槛
-& $py member_B\run_all.py --stage data     # 只做数据层
-& $py member_B\run_all.py --stage spike    # 校准 + 回放 + G1–G3
-& $py member_B\run_all.py --stage day2     # 瀑布 + WAL/IRR + G4/G5
-& $py member_B\run_all.py --stage day3     # 情景 + 网格 + 图 + G6
-& $py member_B\run_all.py --stage monitor  # 假设漂移监测 + G7
-
-# 打包与自验证（解压到工作区、重跑、逐文件比对 SHA-256）
-& $py member_B\tools\package.py build
-& $py member_B\tools\package.py verify
+```bash
+python -m pip install -r requirements_B.txt
+python member_B/run_all.py --stage all
 ```
 
-退出码非零代表有门槛失败，**此时不要使用 outputs/**。
+全量命令包含数据载入、历史回放、反馈对照、历史瀑布、前瞻情景和漂移监测。也可使用 `--stage data`、`spike`、`feedback`、`day2`、`day3` 或 `monitor` 单独运行。全量运行应输出 `RESULT: all gates passed`。
 
-## 环境（本机实测，无法联网）
+```bash
+python member_B/tools/package.py build
+python member_B/tools/package.py verify
+```
 
-| 项 | 值 |
-|---|---|
-| 解释器 | `C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`（Python 3.12.14） |
-| 可用 | numpy 2.3.5、pandas 3.0.1、XlsxWriter 3.2.9、openpyxl 3.1.5、python-docx 1.2.0、python-pptx 1.0.2、Pillow 12.3.0 |
-| **不可用** | `matplotlib`、`scipy`、`pypdf`、`pytest`；PyPI 不可达，无法安装 |
-
-- `python` 不在 PATH 上（Windows 会转到 Microsoft Store 别名），必须用上表的绝对路径。
-- 图表走 XlsxWriter 原生 Excel 图表 + 纯标准库 SVG，**不**引入 matplotlib。
-- `member_A/extract_prospectus.py` 依赖 pypdf，在本机无法运行；替代方案见下。
+模型图表由标准库生成 SVG。成员 A 的 PDF 与原始工作簿复核有单独依赖，参见 [数据交接说明](../member_A/README.md)。
 
 ## 已完成的工具与模块
 
@@ -56,9 +43,9 @@ $py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\py
 
 ```powershell
 # 招股书全文导出（缓存到 member_B/raw/）
-& $py member_B\tools\pdf_text.py dump
+python member_B/tools/pdf_text.py dump
 # 关键字检索（不区分大小写、去空白匹配）
-& $py member_B\tools\pdf_text.py find "note value" "8.85" "clean-up call"
+python member_B/tools/pdf_text.py find "note value" "8.85" "clean-up call"
 ```
 
 已验证：能完整还原印刷页 59 的 "Original Scheduled Payments" 表（73 期），
@@ -70,12 +57,12 @@ $py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\py
 |---|---|
 | `panel_pool.csv` | 29×50 清洁池表面板（含 `t`、`collection_index`、期间消耗的计划月数） |
 | `panel_note_cashflows.csv` | 145 档月，带 `is_live` 标记，剔除了已清偿档的零行干扰 |
-| `quality_B.csv` | 6 项结构性质检查（1 项 `review`：负提前还款待 A 定义） |
+| `quality_B.csv` | 6 项结构性质检查（1 项 `review`：负提前还款成因无法由公开数据确认） |
 | `calibration.csv` | 池收益率两种口径、8.85% 折现、初始现值、回放误差汇总 |
 | `replay_note_value.csv` | 29 期回放全字段（PV、ρ、存活比、预测/实际、移除额三种口径） |
 | `replay_focus.csv` | 回放的精简视图 |
 | `history_facts.csv` | 实绩基准（余额、损失、提前还款、速度、逾期） |
-| `Validation_B.csv` | 154 条门槛明细（A 的列结构 + `gate`/`left`/`right`/`note`） |
+| `Validation_B.csv` | 761 条全量门槛明细（A 的列结构 + `gate`/`left`/`right`/`note`） |
 | `gate_summary.csv` | 按门槛汇总 |
 | `waterfall_tranches.csv` | 145 档月的模型瀑布（本金/利息/期末余额/利息短缺） |
 | `waterfall_periods.csv` | 29 期完整顺位栈（费用、储备、证书、现金摊完校验） |
@@ -87,7 +74,7 @@ $py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\py
 | `drift_status.csv` | 每个在用假设在两种口径下的尾部偏离与分档 |
 | `assumption_drift.csv` | 29 期逐月实绩指标 + 6 个月滚动均值 + 逐期分档 |
 | `grid_surface.csv` | 42 格二维网格（损失 × CPR） |
-| `../charts/*.svg` | 6 张图：Note Value 路径、三情景余额、A-3/A-4 WAL 热力图、证书现金热力图、WAL 柱状图 |
+| `../charts/*.svg` | 7 张图：Note Value 路径、三情景余额、A-3/A-4 WAL 热力图、证书现金热力图、WAL 柱状图、假设漂移 |
 | `feedback_split_comparison.csv` | 季节性与平滑两套拆分的并列对比（A 的 B3 要求） |
 | `feedback_alignment_sensitivity.csv` | 期间对齐前后移一期的敏感性（A 的 A4 要求） |
 | `feedback_removal_reconciliation.csv` | 移除额对账：回购现金 32.05M vs 本金 20.34M（A 的 A3） |
@@ -98,7 +85,7 @@ $py = "C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\py
 2. 全模型只需一个校准参数（池摊销费率）：平滑口径 5.5238%（含应计 4.8240%，与披露 APR 差 8bp）；
    **季节性口径 5.7541%（含应计 5.0236%，差 28bp）—— 采用季节性**，因为它让 Note Value 误差减半。
    费率是摊销因子而非合同 APR，两个口径的数字都保留在 `calibration.csv`。
-3. 历史回放（季节性）：平均绝对误差 **0.246%**、最大 **0.659%**、期末 **−0.024%**。
+3. 历史回放（季节性）：平均绝对误差 **0.246%**、最大 **0.659%**、期末 **+0.004%**。
 4. 瀑布逐档到分复现：551 项全 pass，证书残差最大 **0.0127 美元**，本金/利息短缺恒为 0。
 5. 实绩（按发行价，ACT/365）：A-1 WAL 0.3431 年 / IRR 5.732%；A-2A 1.1849 / 5.548%；A-2B 1.1849 / 5.271%。
    A-3、A-4 未到期，IRR 不可算（表中留 NaN，不用 0 冒充）。

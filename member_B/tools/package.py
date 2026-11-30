@@ -13,9 +13,7 @@ Two jobs:
             the ZIP are reproducible"): a manifest alone only proves files were not
             corrupted, not that the code regenerates them.
 
-The manifest deliberately excludes itself (a file cannot contain its own hash) and
-``BUILD_INFO.txt``; ``BUILD_INFO.txt`` records both omissions so a reviewer does not
-read them as errors.
+The manifest covers all packaged files except itself.
 """
 from __future__ import annotations
 
@@ -32,9 +30,6 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_NAME = "john_deere_2024b_role_b"
 DEFAULT_ZIP = ROOT / f"{PACKAGE_NAME}.zip"
 
-INTERPRETER = (
-    r"C:\Users\wcs\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
-)
 
 INCLUDE = [
     ("member_A/data/*.csv", "input, supplied by role A"),
@@ -54,10 +49,7 @@ INCLUDE = [
 REQUIREMENTS = f"""\
 # Role B runtime requirements.
 #
-# The sandbox has no network, so these are the versions actually present in the
-# bundled interpreter; nothing else is needed and nothing can be installed.
-# Interpreter: {INTERPRETER}
-#   (Python 3.12.14; "python" is not on PATH in this environment)
+# Verified with Python 3.12. Install in your project environment.
 
 numpy==2.3.5
 pandas==3.0.1
@@ -82,16 +74,17 @@ PACKAGE_README = f"""\
 1. `report/john_deere_2024b_report.md` —— 报告 §4–§8（§1–§3 由角色 A 负责，未包含）。
 2. `member_B/outputs/tables/` —— 结果表；`Validation_B.csv` 是 761 条门槛明细。
 3. `member_B/outputs/charts/` —— 7 张 SVG 图。
-4. `manifest.csv` —— 每个文件的 SHA-256（不含自身与本文件）。
+4. `manifest.csv` —— 包内文件的 SHA-256（不含清单自身）。
 
 ## 怎么复现
 
 ```bash
+python -m pip install -r requirements_B.txt
 python member_B/run_all.py --stage all
 ```
 
 需要 `numpy` 与 `pandas`（版本见 `requirements_B.txt`）；其余全部为标准库。
-环境无网络，`matplotlib` / `scipy` / `pypdf` 均不可用且未使用。
+课程提交 ZIP 还需加入最终英文报告 PDF、A 侧原始来源文件及签名分工声明。
 
 运行结束应打印 `RESULT: all gates passed` 并以 0 退出；任一门槛失败则以非零退出。
 
@@ -117,7 +110,7 @@ python member_B/run_all.py --stage all
 
 ## 边界声明
 
-- 本项目是**汇总池模型**，不使用也不声称使用贷款级数据（SEC 该发行人无 ABS-EE）。
+- 本项目是**汇总池模型**，不使用也不声称使用贷款级数据（项目未取得交易级逐笔台账）。
 - 已验证的恒等式见 `member_B/outputs/tables/Validation_B.csv`；现金与池余额**不可逐月闭合**，
   模型只保证结构恒等式，详见报告 §4.4。
 - 报告 §5.2 说明了 Base 损失率常数的适用窗口与漂移监测结果。
@@ -178,16 +171,14 @@ def write_build_info() -> Path:
         "John Deere Owner Trust 2024-B - role B package",
         f"built at             : {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
         "data freeze          : 2026-11-25 (29 payment months, 2024-07 .. 2026-11)",
-        f"interpreter          : {sys.version.split()[0]} at {sys.executable}",
+        f"interpreter          : Python {sys.version.split()[0]}",
         f"numpy / pandas       : {numpy.__version__} / {pandas.__version__}",
         "",
         "rebuild one command  : python member_B/run_all.py --stage all",
         "gates (expect all ok):",
         *[f"  {line}" for line in _gate_lines()],
         "",
-        "manifest.csv hashes every packaged file except manifest.csv itself and this",
-        "file. A file cannot contain its own SHA-256, and these gate lines are quoted",
-        "from the run that produced the manifest, so both are excluded by design.",
+        "manifest.csv hashes every other packaged file, including BUILD_INFO.txt.",
     ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
